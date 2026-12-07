@@ -13,6 +13,9 @@ export const CONFIG = {
     token: env.APIFY_TOKEN || "",
     // Default Reddit actor is free (open source). Override via REDDIT_APIFY_ACTOR.
     redditActor: env.REDDIT_APIFY_ACTOR || "trudax/reddit-scraper-lite",
+    // Reddit now blocks logged-out search; the trudax actors need the
+    // `reddit_session` cookie of a (preferably dedicated) Reddit account.
+    redditSessionToken: env.REDDIT_SESSION_TOKEN || "",
     linkedinActor: env.LINKEDIN_APIFY_ACTOR || "",
   },
   defaults: {

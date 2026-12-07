@@ -61,6 +61,7 @@ async function redditViaApify(
     maxComments: withComments ? 3 : 0,
     proxy: { useApifyProxy: true },
   };
+  if (CONFIG.apify.redditSessionToken) input.sessionToken = CONFIG.apify.redditSessionToken;
 
   const items = await runActor(CONFIG.apify.redditActor, input);
   const signals: Signal[] = [];
