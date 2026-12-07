@@ -10,7 +10,7 @@ export function apifyReady(): boolean {
 export async function runActor(
   actorId: string,
   input: any,
-  maxWaitSec = 300
+  maxWaitSec = Number(process.env.APIFY_MAX_WAIT_SEC || 900)
 ): Promise<any[]> {
   const token = CONFIG.apify.token;
   const path = actorId.replace("/", "~");
