@@ -69,7 +69,14 @@ async function redditViaApify(
   };
   if (CONFIG.apify.redditSessionToken) input.sessionToken = CONFIG.apify.redditSessionToken;
 
-  const items = await runActor(CONFIG.apify.redditActor, input);
+  // Reuse an existing Apify dataset (e.g. a run whose synthesis failed)
+  // instead of paying for a new crawl.
+  const reuse = process.env.DM_APIFY_DATASET;
+  const items = reuse
+    ? await fetchJson(
+        `https://api.apify.com/v2/datasets/${reuse}/items?token=${CONFIG.apify.token}&clean=true`
+      )
+    : await runActor(CONFIG.apify.redditActor, input);
   const signals: Signal[] = [];
   for (const it of items) {
     const text = it.body || it.text || it.selftext || it.title || "";

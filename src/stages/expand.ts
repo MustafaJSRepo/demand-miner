@@ -49,7 +49,18 @@ function buildResult(r: any): ExpandResult {
 }
 
 export async function expand(query: string): Promise<ExpandResult> {
-  const r = await expandRaw(query);
+  // Fully steered run: skip the LLM call when phrases and subreddits are given.
+  const r: ExpandResult =
+    process.env.DM_KEYWORDS && process.env.DM_SUBREDDITS
+      ? {
+          icp: query,
+          keywords: [],
+          painPhrases: (process.env.DM_PAIN || "").split("|").map((s) => s.trim()).filter(Boolean),
+          subreddits: [],
+          leadMagnetSignalPhrases: [],
+          competitors: [],
+        }
+      : await expandRaw(query);
   // Manual steering (comma/pipe separated) when the model's scaffolding misses.
   const kw = process.env.DM_KEYWORDS;
   const subs = process.env.DM_SUBREDDITS;

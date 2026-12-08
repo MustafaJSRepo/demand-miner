@@ -5,6 +5,27 @@ import { redditMine } from "./sources/reddit";
 import { hnMine } from "./sources/hackernews";
 import { linkedinMine } from "./sources/linkedin";
 import type { AnyBrief, Mode, Signal, SourceName } from "./types";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { slugify } from "./util";
+
+// Every harvest is saved before synthesis, so a failed synthesis (or a later
+// re-synthesis) never needs a second paid crawl.
+function saveSignals(query: string, ex: unknown, signals: Signal[]): string {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "outputs", "signals");
+  mkdirSync(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const path = join(dir, `${slugify(query)}-${stamp}.json`);
+  writeFileSync(path, JSON.stringify({ query, harvestedAt: new Date().toISOString(), expand: ex, signals }, null, 2));
+  return path;
+}
+
+export async function harvestOnly(query: string, opts: Omit<PipelineOpts, "mode">) {
+  const { signals } = await harvest(query, opts);
+  return { count: signals.length, path: lastSignalsPath };
+}
+let lastSignalsPath = "";
 
 export interface PipelineOpts {
   sources: SourceName[];
@@ -82,6 +103,8 @@ async function harvest(query: string, opts: Omit<PipelineOpts, "mode">) {
     );
   }
 
+  lastSignalsPath = saveSignals(query, ex, signals);
+  console.log(`  signals saved: ${lastSignalsPath}`);
   return { ex, signals, used };
 }
 

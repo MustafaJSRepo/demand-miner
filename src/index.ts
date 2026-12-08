@@ -1,6 +1,6 @@
 import "./env";
 import { CONFIG } from "./config";
-import { runPipeline, runPipelineMulti } from "./pipeline";
+import { harvestOnly, runPipeline, runPipelineMulti } from "./pipeline";
 import { writeBrief } from "./output/brief";
 import { linkedinAvailable } from "./sources/linkedin";
 import type { Mode, SourceName } from "./types";
@@ -31,11 +31,12 @@ async function main() {
   const { query, flags } = parseArgs(process.argv);
   if (!query) {
     console.error(
-      `Usage: npm run mine -- "<broad query>" [--mode offers|messages|both] [--sources reddit,hackernews] [--linkedin] [--limit 25] [--comments] [--recent | --days N]`
+      `Usage: npm run mine -- "<broad query>" [--mode offers|messages|both|signals] [--sources reddit,hackernews] [--linkedin] [--limit 25] [--comments] [--recent | --days N]`
     );
     process.exit(1);
   }
-  if (!CONFIG.anthropicKey) {
+  const harvest = flags["harvest-only"] === true || flags.mode === "signals";
+  if (!CONFIG.anthropicKey && !harvest) {
     console.error("Missing ANTHROPIC_API_KEY. Copy .env.example to .env and add your key.");
     process.exit(1);
   }
@@ -70,6 +71,12 @@ async function main() {
   console.log(
     `Mode: ${mode} | sources: ${sources.join(", ")} | limit ${limit}/source | window ${maxAgeDays}d${comments ? " | +comments" : ""}`
   );
+
+  if (harvest) {
+    const r = await harvestOnly(query, { sources, limit, comments, maxAgeDays });
+    console.log(`\nDone (harvest only). ${r.count} signals.\n  signals: ${r.path}`);
+    return;
+  }
 
   if (flags.mode === "both") {
     const briefs = await runPipelineMulti(
