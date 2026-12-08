@@ -49,6 +49,16 @@ function buildResult(r: any): ExpandResult {
 }
 
 export async function expand(query: string): Promise<ExpandResult> {
+  const r = await expandRaw(query);
+  // Manual steering (comma/pipe separated) when the model's scaffolding misses.
+  const kw = process.env.DM_KEYWORDS;
+  const subs = process.env.DM_SUBREDDITS;
+  if (kw) r.keywords = kw.split("|").map((s) => s.trim()).filter(Boolean);
+  if (subs) r.subreddits = subs.split(",").map((s) => s.trim().replace(/^r\//i, "")).filter(Boolean);
+  return r;
+}
+
+async function expandRaw(query: string): Promise<ExpandResult> {
   const system =
     "You are a B2B market research strategist. Given a broad query about an industry or ICP, produce the search scaffolding needed to mine demand signals (painpoints and lead-magnet interest) across Reddit, Hacker News, and LinkedIn. Every list field must be a JSON array of short strings, and each list must be reasonably full (aim for the counts requested).";
 
@@ -56,7 +66,7 @@ export async function expand(query: string): Promise<ExpandResult> {
 
 Fill the scaffolding (each list is a JSON array of short strings):
 - icp: one sentence describing the ideal customer this query implies
-- keywords: 8-15 search terms people in this market use (problem terms + jargon)
+- keywords: 8-15 search terms. ORDER MATTERS: the first 6 are OR-searched as exact phrases inside each subreddit, so they must be SHORT (1-3 words) and in the plain words buyers actually type in post titles and comments (e.g. "AI consultant", "ServiceTitan", "estimating software"), not vendor/marketing jargon that nobody writes (e.g. NOT "fractional CAIO", "AI readiness assessment"). Put niche jargon only after the first 6.
 - painPhrases: 8-15 ways people phrase their frustrations, the way they'd complain to a peer
 - subreddits: 8-15 subreddit names (no "r/" prefix) likely to contain this audience or their problems
 - leadMagnetSignalPhrases: 6-10 phrases indicating a giveaway/lead-magnet post ("comment X and I'll send", "free template", "DM me")

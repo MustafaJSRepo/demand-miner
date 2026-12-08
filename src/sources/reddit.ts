@@ -52,15 +52,19 @@ async function redditViaApify(
     url: `https://www.reddit.com/r/${sub}/search/?q=${q}&restrict_sr=1&sort=relevance&t=${t}`,
   }));
 
+  // maxItems is a TOTAL cap across all start URLs and the actor crawls them in
+  // order, so a low cap fills from the first 2-3 subreddits and never reaches
+  // the rest. Cap posts per search instead and size maxItems so every
+  // subreddit gets crawled (posts + their top comments).
+  const perSub = Math.max(3, Math.ceil(limit / Math.max(1, subs.length)));
+  const commentsPerPost = withComments ? 3 : 0;
   const input: any = {
     startUrls,
     searchPosts: true,
     searchComments: withComments,
-    // maxItems is a TOTAL cap across all start URLs, so without a per-search
-    // cap one busy subreddit can fill the whole budget. Spread it out.
-    maxItems: limit,
-    maxPostCount: Math.max(4, Math.ceil((limit * 1.5) / Math.max(1, subs.length))),
-    maxComments: withComments ? 3 : 0,
+    maxItems: perSub * (1 + commentsPerPost) * Math.max(1, subs.length),
+    maxPostCount: perSub,
+    maxComments: commentsPerPost,
     proxy: { useApifyProxy: true },
   };
   if (CONFIG.apify.redditSessionToken) input.sessionToken = CONFIG.apify.redditSessionToken;

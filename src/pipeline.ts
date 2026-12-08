@@ -52,6 +52,8 @@ async function harvest(query: string, opts: Omit<PipelineOpts, "mode">) {
   console.log(
     `  ${ex.subreddits.length} candidate subreddits, ${ex.keywords.length} keywords`
   );
+  console.log(`  subreddits: ${ex.subreddits.slice(0, 12).join(", ")}`);
+  console.log(`  reddit phrases: ${ex.keywords.slice(0, 6).join(" | ")}`);
 
   const signals: Signal[] = [];
   const used: SourceName[] = [];
