@@ -1,6 +1,6 @@
 import "./env";
 import { CONFIG } from "./config";
-import { runPipeline } from "./pipeline";
+import { runPipeline, runPipelineMulti } from "./pipeline";
 import { writeBrief } from "./output/brief";
 import { linkedinAvailable } from "./sources/linkedin";
 import type { Mode, SourceName } from "./types";
@@ -31,7 +31,7 @@ async function main() {
   const { query, flags } = parseArgs(process.argv);
   if (!query) {
     console.error(
-      `Usage: npm run mine -- "<broad query>" [--mode offers|messages] [--sources reddit,hackernews] [--linkedin] [--limit 25] [--comments] [--recent | --days N]`
+      `Usage: npm run mine -- "<broad query>" [--mode offers|messages|both] [--sources reddit,hackernews] [--linkedin] [--limit 25] [--comments] [--recent | --days N]`
     );
     process.exit(1);
   }
@@ -70,6 +70,19 @@ async function main() {
   console.log(
     `Mode: ${mode} | sources: ${sources.join(", ")} | limit ${limit}/source | window ${maxAgeDays}d${comments ? " | +comments" : ""}`
   );
+
+  if (flags.mode === "both") {
+    const briefs = await runPipelineMulti(
+      query,
+      { sources, limit, comments, maxAgeDays },
+      ["offers", "messages"]
+    );
+    for (const b of briefs) {
+      const { md } = writeBrief(b);
+      console.log(`\nDone (${b.kind}). ${b.signalCount} signals.\n  brief:  ${md}`);
+    }
+    return;
+  }
 
   const brief = await runPipeline(query, { sources, limit, comments, maxAgeDays, mode });
   const { md, json } = writeBrief(brief);

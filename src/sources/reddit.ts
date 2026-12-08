@@ -56,8 +56,10 @@ async function redditViaApify(
     startUrls,
     searchPosts: true,
     searchComments: withComments,
+    // maxItems is a TOTAL cap across all start URLs, so without a per-search
+    // cap one busy subreddit can fill the whole budget. Spread it out.
     maxItems: limit,
-    maxPostCount: limit,
+    maxPostCount: Math.max(4, Math.ceil((limit * 1.5) / Math.max(1, subs.length))),
     maxComments: withComments ? 3 : 0,
     proxy: { useApifyProxy: true },
   };

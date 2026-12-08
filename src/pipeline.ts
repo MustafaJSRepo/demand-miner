@@ -14,7 +14,38 @@ export interface PipelineOpts {
   mode: Mode;
 }
 
-export async function runPipeline(query: string, opts: PipelineOpts): Promise<AnyBrief> {
+// Harvest once, synthesize one or both brief kinds. "both" halves Apify spend
+// versus separate offers + messages runs on the same niche.
+export async function runPipelineMulti(
+  query: string,
+  opts: Omit<PipelineOpts, "mode">,
+  modes: Mode[]
+): Promise<AnyBrief[]> {
+  const { ex, signals, used } = await harvest(query, opts);
+  const out: AnyBrief[] = [];
+  for (const m of modes) {
+    console.log(`\n[synthesize] ${signals.length} signals -> ${m} brief...`);
+    let lastErr: any;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        out.push(
+          m === "messages"
+            ? await synthesizeMessages(query, ex, signals, used)
+            : await synthesize(query, ex, signals, used)
+        );
+        lastErr = null;
+        break;
+      } catch (e: any) {
+        lastErr = e;
+        console.log(`  synth ${m} failed (attempt ${attempt + 1}): ${e.message}`);
+      }
+    }
+    if (lastErr) throw lastErr;
+  }
+  return out;
+}
+
+async function harvest(query: string, opts: Omit<PipelineOpts, "mode">) {
   console.log(`\n[expand] expanding query...`);
   const ex = await expandStage(query);
   console.log(`  ICP: ${ex.icp}`);
@@ -49,6 +80,11 @@ export async function runPipeline(query: string, opts: PipelineOpts): Promise<An
     );
   }
 
+  return { ex, signals, used };
+}
+
+export async function runPipeline(query: string, opts: PipelineOpts): Promise<AnyBrief> {
+  const { ex, signals, used } = await harvest(query, opts);
   const label = opts.mode === "messages" ? "message brief" : "offer brief";
   console.log(`\n[synthesize] ${signals.length} signals -> ${label}...`);
   return opts.mode === "messages"
